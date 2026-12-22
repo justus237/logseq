@@ -93,6 +93,24 @@ module.exports = {
     }
   ],
 
+  // Without this, `electron-forge start` also rebuilds packages from the repo's root
+  // node_modules, such as gulp's fsevents 1.x, which does not compile against Electron.
+  rebuildConfig: {
+    projectRootPath: __dirname
+  },
+
+  hooks: {
+    // electron-deeplink changes Electron's bundle ID while the dev app is running, which
+    // stops helper processes from finding the main process. Set the same ID before launch.
+    preStart: async () => {
+      if (process.platform !== 'darwin') return
+
+      const infoPlist = path.resolve(require('electron'), '../../Info.plist')
+      const contents = fs.readFileSync(infoPlist, 'utf8')
+      fs.writeFileSync(infoPlist, contents.replace('com.github.Electron', 'com.deeplink.logseq-og'))
+    }
+  },
+
   publishers: [
     {
       name: '@electron-forge/publisher-github',
